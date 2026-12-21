@@ -1,0 +1,129 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#176b45">
+<title>내 식권 관리</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:25px 18px;background:#f2f6f2;color:#183326;font-family:-apple-system,sans-serif}
+main{max-width:480px;margin:auto}
+h1{font-size:25px}
+.card{background:white;padding:24px;border-radius:22px;margin:18px 0;text-align:center;box-shadow:0 3px 15px #0000000b}
+.label{color:#718078}
+.count{font-size:76px;font-weight:800;margin:12px}
+.bar{height:10px;background:#e5eee7;border-radius:20px;overflow:hidden}
+.fill{height:100%;background:#218653;transition:.2s}
+button{width:100%;padding:18px;border:0;border-radius:15px;font-size:17px;font-weight:bold;margin:7px 0}
+.use{background:#176b45;color:white}
+.undo{background:white;border:1px solid #ccd9cf;color:#245039}
+button:disabled{opacity:.4}
+.info{display:flex;justify-content:space-between;padding:9px 0}
+.history{text-align:left;border-top:1px solid #eee;padding:12px 0;font-size:14px}
+small{font-size:17px;color:#89948d}
+</style>
+</head>
+<body>
+<main>
+<h1>🍚 내 식권 관리</h1>
+<p style="color:#718078">매월 21일 · 식권 35장 지급</p>
+
+<section class="card">
+<div class="label">남은 식권</div>
+<div class="count" id="count">35<small> / 35장</small></div>
+<div class="bar"><div class="fill" id="bar"></div></div>
+<p id="usedLabel">사용 0장</p>
+</section>
+
+<button class="use" id="use">🍚 식권 1장 사용하기</button>
+<button class="undo" id="undo">↩ 마지막 사용 취소</button>
+
+<section class="card">
+<h3>이번 달 이용 현황</h3>
+<div class="info"><span>총 지급</span><b>35장</b></div>
+<div class="info"><span>사용한 식권</span><b id="used">0장</b></div>
+<div class="info"><span>남은 식권</span><b id="left">35장</b></div>
+<p id="period" style="font-size:13px;color:#718078"></p>
+</section>
+
+<section class="card">
+<h3>최근 사용 내역</h3>
+<div id="history">아직 사용 내역이 없어.</div>
+</section>
+</main>
+
+<script>
+const KEY="meal-ticket-data";
+const pad=n=>String(n).padStart(2,"0");
+
+function cycle(){
+ let d=new Date(),y=d.getFullYear(),m=d.getMonth()+1;
+ if(d.getDate()<21){m--;if(m===0){m=12;y--;}}
+ return y+"-"+pad(m);
+}
+
+let data;
+try{data=JSON.parse(localStorage.getItem(KEY));}catch(e){}
+if(!data || data.key!==cycle()) data={key:cycle(),history:[]};
+
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(data));
+}
+
+function render(){
+ if(data.key!==cycle()){
+  data={key:cycle(),history:[]};
+  save();
+ }
+ let used=data.history.length;
+ let left=35-used;
+ document.getElementById("count").innerHTML=left+"<small> / 35장</small>";
+ document.getElementById("usedLabel").textContent="사용 "+used+"장";
+ document.getElementById("used").textContent=used+"장";
+ document.getElementById("left").textContent=left+"장";
+ document.getElementById("bar").style.width=(left/35*100)+"%";
+ document.getElementById("use").disabled=left===0;
+ document.getElementById("undo").disabled=used===0;
+
+ let c=data.key.split("-");
+ let y=Number(c[0]),m=Number(c[1]);
+ let ny=y,nm=m+1;
+ if(nm===13){nm=1;ny++;}
+ document.getElementById("period").textContent=
+ "정산 기간: "+y+"."+pad(m)+".21 ~ "+ny+"."+pad(nm)+".20";
+
+ let history=document.getElementById("history");
+ history.innerHTML="";
+ if(!used){history.textContent="아직 사용 내역이 없어.";return;}
+ data.history.slice().reverse().slice(0,20).forEach(t=>{
+  let div=document.createElement("div");
+  div.className="history";
+  div.textContent=new Date(t).toLocaleString("ko-KR")+"  ·  -1장";
+  history.appendChild(div);
+ });
+}
+
+document.getElementById("use").onclick=()=>{
+ if(data.history.length<35){
+  data.history.push(Date.now());
+  save();render();
+ }
+};
+
+document.getElementById("undo").onclick=()=>{
+ if(data.history.length){
+  data.history.pop();
+  save();render();
+ }
+};
+
+document.addEventListener("visibilitychange",()=>{
+ if(!document.hidden)render();
+});
+
+render();
+</script>
+</body>
+</html>
